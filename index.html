@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Guessing Game</title>
+  <style>
+    :root {
+      --bg-deep: #0b1020;
+      --bg-card: rgba(18, 25, 48, 0.84);
+      --bg-elevated: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.11);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --high: #f97316;
+      --high-bg: rgba(249, 115, 22, 0.14);
+      --low: #38bdf8;
+      --low-bg: rgba(56, 189, 248, 0.14);
+      --win: #22c55e;
+      --win-bg: rgba(34, 197, 94, 0.16);
+      --lose: #ef4444;
+      --lose-bg: rgba(239, 68, 68, 0.14);
+      --warn: #eab308;
+      --warn-bg: rgba(234, 179, 8, 0.14);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.24), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.18), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.16), transparent 45%),
+        var(--bg-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-group p {
+      margin-top: 4px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .tries-pill {
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .tries-pill.low-tries {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    /* Difficulty Buttons */
+    .difficulty-section {
+      margin-bottom: 18px;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 650;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .difficulty-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .diff-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .diff-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-main);
+      transform: translateY(-1px);
+    }
+
+    .diff-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(139, 92, 246, 0.22));
+      border-color: rgba(129, 140, 248, 0.75);
+      color: #ffffff;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .diff-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .diff-tries {
+      font-size: 0.76rem;
+      opacity: 0.85;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #38bdf8);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    }
+
+    .progress-fill.danger {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+    }
+
+    /* High Score Strip */
+    .highscore-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .score-chip {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .score-chip.active-mode {
+      border-color: rgba(129, 140, 248, 0.45);
+      background: rgba(99, 102, 241, 0.09);
+    }
+
+    .score-chip .chip-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .score-chip .chip-value {
+      margin-top: 2px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Guess Form */
+    .guess-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .guess-input {
+      width: 100%;
+      height: 52px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 0 16px;
+      font-size: 1.15rem;
+      font-weight: 650;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .guess-input::placeholder {
+      color: #64748b;
+      font-weight: 500;
+      font-size: 0.98rem;
+    }
+
+    .guess-input:focus {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.22);
+    }
+
+    .guess-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .guess-input.shake {
+      animation: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    /* Hide default number spinners for a cleaner UI */
+    .guess-input::-webkit-outer-spin-button,
+    .guess-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .guess-input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .submit-btn {
+      height: 52px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(79, 70, 229, 0.38);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(79, 70, 229, 0.5);
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Animated Feedback Card */
+    .feedback-card {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 76px;
+      margin-bottom: 18px;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .feedback-card.animate-pop {
+      animation: cardPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .feedback-card.state-high {
+      background: var(--high-bg);
+      border-color: rgba(249, 115, 22, 0.45);
+    }
+
+    .feedback-card.state-low {
+      background: var(--low-bg);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .feedback-card.state-win {
+      background: var(--win-bg);
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .feedback-card.state-lose {
+      background: var(--lose-bg);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .feedback-card.state-warn {
+      background: var(--warn-bg);
+      border-color: rgba(234, 179, 8, 0.45);
+    }
+
+    .feedback-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .state-high .feedback-icon {
+      background: rgba(249, 115, 22, 0.22);
+      color: #fdba74;
+    }
+
+    .state-low .feedback-icon {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+    }
+
+    .state-win .feedback-icon {
+      background: rgba(34, 197, 94, 0.24);
+      color: #86efac;
+    }
+
+    .state-lose .feedback-icon {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fca5a5;
+    }
+
+    .state-warn .feedback-icon {
+      background: rgba(234, 179, 8, 0.24);
+      color: #fde047;
+    }
+
+    .feedback-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .feedback-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .feedback-sub {
+      margin-top: 3px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .new-record-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.2);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde047;
+      font-weight: 750;
+    }
+
+    /* Previous Guesses Badges */
+    .history-section {
+      margin-bottom: 18px;
+    }
+
+    .guess-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 36px;
+      align-items: center;
+    }
+
+    .empty-history {
+      font-size: 0.85rem;
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .guess-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      animation: badgeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .guess-badge.high {
+      background: var(--high-bg);
+      border-color: rgba(249, 115, 22, 0.35);
+      color: #fdba74;
+    }
+
+    .guess-badge.low {
+      background: var(--low-bg);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    .guess-badge.win {
+      background: var(--win-bg);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    /* Footer Actions */
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .play-again-btn {
+      flex: 1;
+      height: 46px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 750;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(34, 197, 94, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+      display: none;
+    }
+
+    .play-again-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      animation: cardPop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .play-again-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.45);
+    }
+
+    .ghost-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .ghost-btn:hover {
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    @keyframes cardPop {
+      0% {
+        opacity: 0.55;
+        transform: scale(0.96) translateY(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes badgeIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @media (max-width: 460px) {
+      .app {
+        padding: 20px;
+      }
+      .guess-form {
+        flex-direction: column;
+      }
+      .submit-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>Number Guessing Game</h1>
+        <p>Guess the secret number between <strong>1</strong> and <strong>100</strong></p>
+      </div>
+      <div class="tries-pill" id="tries-pill" aria-live="polite">
+        <span id="tries-remaining">10</span> tries left
+      </div>
+    </header>
+
+    <section class="difficulty-section" aria-label="Difficulty selection">
+      <div class="section-label">
+        <span>Difficulty</span>
+        <span id="range-hint">Range: 1 – 100</span>
+      </div>
+      <div class="difficulty-grid" role="group" aria-label="Choose difficulty">
+        <button type="button" class="diff-btn active" data-diff="easy">
+          <span class="diff-name">Easy</span>
+          <span class="diff-tries">10 tries</span>
+        </button>
+        <button type="button" class="diff-btn" data-diff="medium">
+          <span class="diff-name">Medium</span>
+          <span class="diff-tries">7 tries</span>
+        </button>
+        <button type="button" class="diff-btn" data-diff="hard">
+          <span class="diff-name">Hard</span>
+          <span class="diff-tries">5 tries</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <section class="highscore-bar" aria-label="Best scores">
+      <div class="score-chip active-mode" id="chip-easy">
+        <div class="chip-label">Best Easy</div>
+        <div class="chip-value" id="best-easy">—</div>
+      </div>
+      <div class="score-chip" id="chip-medium">
+        <div class="chip-label">Best Medium</div>
+        <div class="chip-value" id="best-medium">—</div>
+      </div>
+      <div class="score-chip" id="chip-hard">
+        <div class="chip-label">Best Hard</div>
+        <div class="chip-value" id="best-hard">—</div>
+      </div>
+    </section>
+
+    <form class="guess-form" id="guess-form" novalidate>
+      <div class="input-wrap">
+        <input
+          type="number"
+          id="guess-input"
+          class="guess-input"
+          min="1"
+          max="100"
+          step="1"
+          inputmode="numeric"
+          placeholder="Enter 1 – 100 and press Enter"
+          aria-label="Enter your guess between 1 and 100"
+          autocomplete="off"
+        />
+      </div>
+      <button type="submit" class="submit-btn" id="submit-btn">Guess</button>
+    </form>
+
+    <section class="feedback-card" id="feedback-card" aria-live="polite">
+      <div class="feedback-icon" id="feedback-icon">?</div>
+      <div class="feedback-body">
+        <div class="feedback-title" id="feedback-title">Ready to play!</div>
+        <div class="feedback-sub" id="feedback-sub">Pick a difficulty above and enter your first guess.</div>
+      </div>
+    </section>
+
+    <section class="history-section" aria-label="Previous guesses">
+      <div class="section-label">
+        <span>Previous Guesses</span>
+        <span id="guess-count">0 / 10</span>
+      </div>
+      <div class="guess-badges" id="guess-badges">
+        <span class="empty-history">No guesses yet.</span>
+      </div>
+    </section>
+
+    <div class="actions-row">
+      <button type="button" class="play-again-btn" id="play-again-btn">Play Again</button>
+      <button type="button" class="ghost-btn" id="reset-round-btn" title="Start a new round">New Number</button>
+      <button type="button" class="ghost-btn" id="reset-scores-btn" title="Clear saved best scores">Reset High Scores</button>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const MIN_NUM = 1;
+      const MAX_NUM = 100;
+      const STORAGE_KEY = "number_guessing_high_scores_v1";
+
+      const DIFFICULTIES = {
+        easy: { label: "Easy", maxTries: 10 },
+        medium: { label: "Medium", maxTries: 7 },
+        hard: { label: "Hard", maxTries: 5 },
+      };
+
+      const state = {
+        difficulty: "easy",
+        secret: 0,
+        guesses: [],
+        lowBound: MIN_NUM,
+        highBound: MAX_NUM,
+        gameOver: false,
+        highScores: { easy: null, medium: null, hard: null },
+      };
+
+      const el = {
+        diffButtons: document.querySelectorAll(".diff-btn"),
+        triesPill: document.getElementById("tries-pill"),
+        triesRemaining: document.getElementById("tries-remaining"),
+        rangeHint: document.getElementById("range-hint"),
+        progressFill: document.getElementById("progress-fill"),
+        guessForm: document.getElementById("guess-form"),
+        guessInput: document.getElementById("guess-input"),
+        submitBtn: document.getElementById("submit-btn"),
+        feedbackCard: document.getElementById("feedback-card"),
+        feedbackIcon: document.getElementById("feedback-icon"),
+        feedbackTitle: document.getElementById("feedback-title"),
+        feedbackSub: document.getElementById("feedback-sub"),
+        guessBadges: document.getElementById("guess-badges"),
+        guessCount: document.getElementById("guess-count"),
+        playAgainBtn: document.getElementById("play-again-btn"),
+        resetRoundBtn: document.getElementById("reset-round-btn"),
+        resetScoresBtn: document.getElementById("reset-scores-btn"),
+        chips: {
+          easy: document.getElementById("chip-easy"),
+          medium: document.getElementById("chip-medium"),
+          hard: document.getElementById("chip-hard"),
+        },
+        bestValues: {
+          easy: document.getElementById("best-easy"),
+          medium: document.getElementById("best-medium"),
+          hard: document.getElementById("best-hard"),
+        },
+        confettiCanvas: document.getElementById("confetti-canvas"),
+      };
+
+      // Safe localStorage helpers with in-memory fallback
+      function loadHighScores() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            for (const key of Object.keys(DIFFICULTIES)) {
+              if (typeof parsed[key] === "number" && parsed[key] > 0) {
+                state.highScores[key] = parsed[key];
+              }
+            }
+          }
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      function saveHighScores() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.highScores));
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      function renderHighScores() {
+        for (const key of Object.keys(DIFFICULTIES)) {
+          const val = state.highScores[key];
+          el.bestValues[key].textContent = val === null ? "—" : `${val} ${val === 1 ? "try" : "tries"}`;
+          el.chips[key].classList.toggle("active-mode", key === state.difficulty);
+        }
+      }
+
+      function setFeedback(kind, icon, titleHtml, subtitle) {
+        el.feedbackCard.className = "feedback-card";
+        if (kind) el.feedbackCard.classList.add(`state-${kind}`);
+        // Retrigger CSS animation
+        void el.feedbackCard.offsetWidth;
+        el.feedbackCard.classList.add("animate-pop");
+        el.feedbackIcon.textContent = icon;
+        el.feedbackTitle.innerHTML = titleHtml;
+        el.feedbackSub.textContent = subtitle;
+      }
+
+      function triggerInputShake() {
+        el.guessInput.classList.remove("shake");
+        void el.guessInput.offsetWidth;
+        el.guessInput.classList.add("shake");
+      }
+
+      function renderHistory() {
+        const maxTries = DIFFICULTIES[state.difficulty].maxTries;
+        el.guessCount.textContent = `${state.guesses.length} / ${maxTries}`;
+
+        if (state.guesses.length === 0) {
+          el.guessBadges.innerHTML = '<span class="empty-history">No guesses yet.</span>';
+          return;
+        }
+
+        el.guessBadges.innerHTML = "";
+        state.guesses.forEach((item) => {
+          const badge = document.createElement("span");
+          badge.className = `guess-badge ${item.type}`;
+          const arrow = item.type === "high" ? "↓" : item.type === "low" ? "↑" : "✓";
+          badge.textContent = `${arrow} ${item.value}`;
+          badge.title =
+            item.type === "high"
+              ? `${item.value} was too high`
+              : item.type === "low"
+                ? `${item.value} was too low`
+                : `${item.value} was correct!`;
+          el.guessBadges.appendChild(badge);
+        });
+      }
+
+      function updateStatusUI() {
+        const maxTries = DIFFICULTIES[state.difficulty].maxTries;
+        const remaining = maxTries - state.guesses.length;
+        const pct = Math.max(0, (remaining / maxTries) * 100);
+
+        el.triesRemaining.textContent = remaining;
+        el.triesPill.classList.toggle("low-tries", remaining <= 2 && !state.gameOver);
+        el.progressFill.style.width = `${pct}%`;
+        el.progressFill.classList.toggle("danger", remaining <= 2 && !state.gameOver);
+        el.rangeHint.textContent = `Range: ${state.lowBound} – ${state.highBound}`;
+      }
+
+      function startNewRound() {
+        stopConfetti();
+        state.secret = Math.floor(Math.random() * (MAX_NUM - MIN_NUM + 1)) + MIN_NUM;
+        state.guesses = [];
+        state.lowBound = MIN_NUM;
+        state.highBound = MAX_NUM;
+        state.gameOver = false;
+
+        el.guessInput.value = "";
+        el.guessInput.disabled = false;
+        el.submitBtn.disabled = false;
+        el.playAgainBtn.classList.remove("visible");
+
+        const { label, maxTries } = DIFFICULTIES[state.difficulty];
+        setFeedback(
+          "",
+          "?",
+          `Ready on ${label} mode!`,
+          `You have ${maxTries} tries to find the secret number between ${MIN_NUM} and ${MAX_NUM}.`
+        );
+
+        renderHighScores();
+        renderHistory();
+        updateStatusUI();
+        el.guessInput.focus();
+      }
+
+      function handleGuessSubmit(event) {
+        event.preventDefault();
+        if (state.gameOver) return;
+
+        const raw = el.guessInput.value.trim();
+        if (!raw) {
+          triggerInputShake();
+          setFeedback("warn", "!", "Enter a number", `Please type a whole number between ${MIN_NUM} and ${MAX_NUM}.`);
+          el.guessInput.focus();
+          return;
+        }
+
+        const num = Number(raw);
+        if (!Number.isInteger(num) || num < MIN_NUM || num > MAX_NUM) {
+          triggerInputShake();
+          setFeedback(
+            "warn",
+            "!",
+            "Invalid guess",
+            `Your guess must be a whole number from ${MIN_NUM} to ${MAX_NUM}. No try used.`
+          );
+          el.guessInput.select();
+          return;
+        }
+
+        if (state.guesses.some((g) => g.value === num)) {
+          triggerInputShake();
+          setFeedback("warn", "↺", `Already guessed ${num}`, "Try a different number — no try was used.");
+          el.guessInput.select();
+          return;
+        }
+
+        const maxTries = DIFFICULTIES[state.difficulty].maxTries;
+
+        if (num === state.secret) {
+          state.guesses.push({ value: num, type: "win" });
+          state.gameOver = true;
+          const attempts = state.guesses.length;
+          const triesWord = attempts === 1 ? "try" : "tries";
+
+          const currentBest = state.highScores[state.difficulty];
+          let isNewBest = false;
+          if (currentBest === null || attempts < currentBest) {
+            state.highScores[state.difficulty] = attempts;
+            saveHighScores();
+            isNewBest = true;
+          }
+
+          const recordBadge = isNewBest ? '<span class="new-record-tag">New Best!</span>' : "";
+          setFeedback(
+            "win",
+            "★",
+            `Correct! It was ${state.secret} ${recordBadge}`,
+            `You nailed it in ${attempts} ${triesWord} on ${DIFFICULTIES[state.difficulty].label} mode.`
+          );
+          endRound();
+          launchConfetti();
+          return;
+        }
+
+        if (num > state.secret) {
+          state.guesses.push({ value: num, type: "high" });
+          state.highBound = Math.min(state.highBound, num - 1);
+          const remaining = maxTries - state.guesses.length;
+          if (remaining > 0) {
+            setFeedback(
+              "high",
+              "↓",
+              "Too High!",
+              `Try something lower than ${num}. (${remaining} ${remaining === 1 ? "try" : "tries"} left)`
+            );
+          }
+        } else {
+          state.guesses.push({ value: num, type: "low" });
+          state.lowBound = Math.max(state.lowBound, num + 1);
+          const remaining = maxTries - state.guesses.length;
+          if (remaining > 0) {
+            setFeedback(
+              "low",
+              "↑",
+              "Too Low!",
+              `Try something higher than ${num}. (${remaining} ${remaining === 1 ? "try" : "tries"} left)`
+            );
+          }
+        }
+
+        if (state.guesses.length >= maxTries) {
+          state.gameOver = true;
+          setFeedback(
+            "lose",
+            "✕",
+            `Out of tries! The number was ${state.secret}`,
+            `Better luck next round — hit "Play Again" to try another number.`
+          );
+          endRound();
+          return;
+        }
+
+        renderHistory();
+        updateStatusUI();
+        el.guessInput.value = "";
+        el.guessInput.focus();
+      }
+
+      function endRound() {
+        el.guessInput.disabled = true;
+        el.submitBtn.disabled = true;
+        el.playAgainBtn.classList.add("visible");
+        renderHighScores();
+        renderHistory();
+        updateStatusUI();
+        el.playAgainBtn.focus();
+      }
+
+      // Celebratory Canvas Confetti
+      let confettiAnimId = null;
+      let particles = [];
+
+      function resizeCanvas() {
+        el.confettiCanvas.width = window.innerWidth;
+        el.confettiCanvas.height = window.innerHeight;
+      }
+
+      function launchConfetti() {
+        resizeCanvas();
+        const colors = ["#6366f1", "#38bdf8", "#22c55e", "#facc15", "#f97316", "#ec4899"];
+        particles = Array.from({ length: 130 }, () => ({
+          x: Math.random() * el.confettiCanvas.width,
+          y: -20 - Math.random() * 140,
+          w: 7 + Math.random() * 7,
+          h: 4 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 5.5,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          opacity: 1,
+        }));
+
+        const ctx = el.confettiCanvas.getContext("2d");
+
+        function frame() {
+          ctx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+          let alive = 0;
+
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.08;
+            p.vx *= 0.992;
+            p.rot += p.vRot;
+            if (p.y > el.confettiCanvas.height * 0.78) {
+              p.opacity = Math.max(0, p.opacity - 0.02);
+            }
+            if (p.y < el.confettiCanvas.height + 30 && p.opacity > 0.01) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = p.opacity;
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            }
+          }
+
+          if (alive > 0) {
+            confettiAnimId = requestAnimationFrame(frame);
+          } else {
+            stopConfetti();
+          }
+        }
+
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = requestAnimationFrame(frame);
+      }
+
+      function stopConfetti() {
+        if (confettiAnimId) {
+          cancelAnimationFrame(confettiAnimId);
+          confettiAnimId = null;
+        }
+        const ctx = el.confettiCanvas.getContext("2d");
+        ctx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+      }
+
+      // Event Listeners
+      el.diffButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextDiff = btn.dataset.diff;
+          if (!DIFFICULTIES[nextDiff]) return;
+          state.difficulty = nextDiff;
+          el.diffButtons.forEach((b) => b.classList.toggle("active", b === btn));
+          startNewRound();
+        });
+      });
+
+      el.guessForm.addEventListener("submit", handleGuessSubmit);
+      el.playAgainBtn.addEventListener("click", startNewRound);
+      el.resetRoundBtn.addEventListener("click", startNewRound);
+
+      el.resetScoresBtn.addEventListener("click", () => {
+        state.highScores = { easy: null, medium: null, hard: null };
+        saveHighScores();
+        renderHighScores();
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Initialize
+      loadHighScores();
+      resizeCanvas();
+      startNewRound();
+    })();
+  </script>
+</body>
+</html>
